@@ -1,11 +1,12 @@
 #!/usr/bin/env bash
 cd "$(dirname "$0")"; mkdir -p out; P=de.lukaschewitsch.technolovers
 dump(){ for i in 1 2 3; do adb shell uiautomator dump /sdcard/u.xml >/dev/null 2>&1 && break; sleep 3; done; adb pull /sdcard/u.xml out/u.xml >/dev/null 2>&1; }
-tap(){ dump; python3 - "$1" <<'P'
+tap(){ for k in 1 2 3 4 5 6; do dump; tap1 "$1" && return; sleep 2; done; echo "TEST nicht gefunden: $1 ($(grep -o 'text="[^"]*"' out/u.xml | sort -u | head -12 | tr '\n' ' ' | cut -c1-300))"; }
+tap1(){ python3 - "$1" <<'P'
 import re,sys,subprocess,html
 s=html.unescape(open('out/u.xml',encoding='utf-8').read())
 m=[x for x in re.findall(r'<node [^>]*?text="([^"]*)" resource-id="[^"]*" class="([^"]*)"[^>]*?content-desc="([^"]*)"[^>]*?bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"',s) if re.search(sys.argv[1],x[0]+'|'+x[2])]
-if not m:print('TEST nicht gefunden:',sys.argv[1]);sys.exit()
+if not m:sys.exit(1)
 a,b,c,d=map(int,m[0][3:]);print('TEST tippe',sys.argv[1]);subprocess.run(['adb','shell','input','tap',str((a+c)//2),str((b+d)//2)])
 P
 }
