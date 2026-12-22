@@ -32,6 +32,9 @@ if g:x=g[-1];subprocess.run(['adb','shell','input','tap',str((x[0]+x[2])//2),str
 P
  sleep 14; dump; stat Artikel$n; adb shell input keyevent 4; sleep 2; adb shell input swipe 500 1500 500 700; sleep 2
 done
-adb shell am start -n $P/.PageActivity 2>&1 | head -1 | cut -c1-60
-adb logcat -d | grep -E 'FATAL|AndroidRuntime: |CONSOLE.*(Error|Refused)' | grep -v 'VM exit' | head -20 | sed 's/^/TEST-LOG /'
+adb root >/dev/null; sleep 4; adb wait-for-device
+adb shell am start -W -n $P/.PageActivity --es url https://en.wikipedia.org/wiki/Semiconductor | grep Status; sleep 12
+dump; stat Seitenansicht; adb exec-out screencap -p > out/shot-seite.png
+tap 'Zurück zum Artikel'; sleep 3; dump; stat NachZurueck
+adb logcat -d | grep -E 'FATAL|AndroidRuntime: |CONSOLE.*Error' | grep -v 'VM exit' | head -20 | sed 's/^/TEST-LOG /'
 adb shell dumpsys activity activities | grep -m1 -E 'ResumedActivity' | sed 's/^/TEST /'
