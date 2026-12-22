@@ -1,9 +1,12 @@
-// Sucht alle Technolovers-Sender im offenen Radio-Browser-Verzeichnis und auf der Senderseite, prüft die Streams.
-const UA={'User-Agent':'TechnoloversTestApp/1.0'};
+const UA={'User-Agent':'TechnoloversTestApp/1.0','Icy-MetaData':'1'},B='https://stream.technolovers.fm/';
+const probe=async p=>{const c=new AbortController(),t=setTimeout(()=>c.abort(),12000);try{const r=await fetch(B+p,{headers:UA,signal:c.signal});let n=0,s=Date.now();if(r.ok&&/audio|mpeg|ogg/.test(r.headers.get('content-type')||'')){const rd=r.body.getReader();while(n<120000&&Date.now()-s<6000){const x=await rd.read();if(x.done)break;n+=x.value.length}}
+ return [r.status,r.headers.get('content-type'),'br='+r.headers.get('icy-br'),'meta='+r.headers.get('icy-metaint'),'bytes='+n,r.url===B+p?'':r.url,r.headers.get('icy-name')].join(' ')}catch(e){return 'ERR '+(e.cause?.code||e.message)}finally{clearTimeout(t);c.abort()}};
 (async()=>{
- for(const h of ['de1','de2','all','nl1','at1']){try{const r=await fetch(`https://${h}.api.radio-browser.info/json/stations/search?name=technolovers&limit=300&hidebroken=false`,{headers:UA,signal:AbortSignal.timeout(20000)});if(!r.ok)throw r.status;
-  for(const s of await r.json())console.log('RB',s.name,'|',s.url,'|',s.codec,s.bitrate,'ok='+s.lastcheckok,'|',s.favicon,'|',s.tags);break}catch(e){console.log('RBERR',h,String(e))}}
- for(const u of ['https://technolovers.fm/','https://www.technolovers.fm/','https://technolovers.fm/channels','https://stream.technolovers.fm/','https://stream.technolovers.fm/status-json.xsl']){try{const r=await fetch(u,{headers:{'User-Agent':'Mozilla/5.0 (Linux; Android 14) Chrome/131.0 Mobile'},signal:AbortSignal.timeout(20000)}),t=await r.text();
-  console.log('WEB',u,r.status,r.url,t.length,r.headers.get('content-type'));
-  const m=new Set(t.match(/https?:\/\/[^"'\\\s<>)]+|\/[a-z0-9-]+(?=["'])/gi)||[]);console.log('LINKS',[...m].slice(0,250).join(' '))}catch(e){console.log('WEB',u,'ERR',e.cause?.code||e.message)}}
+ let r=await fetch(B+'status-json.xsl',{headers:UA}),t=await r.text();console.log('X enc',r.headers.get('content-encoding'),'cors',r.headers.get('access-control-allow-origin'));
+ const j=JSON.parse(t),src=[].concat(j.icestats.source),tl=src.filter(s=>/technolovers/i.test(s.listenurl+s.server_name));
+ console.log('X anzahl',tl.length);for(const s of tl)console.log('S',s.listenurl,'|',s.server_name,'|',s.genre,'|',s.bitrate||s['ice-bitrate'],'|',s.title||s.yp_currently_playing,'|',s.server_description);
+ console.log('X beispiel',JSON.stringify(tl[0]));
+ r=await fetch(B+'status-json.xsl?mount=/technolovers-techno',{headers:UA});t=await r.text();console.log('X mount',r.status,t.length,t.slice(0,300));
+ const slugs=[...new Set(tl.map(s=>s.listenurl.split('/').slice(3).join('/')))];
+ for(const p of [...slugs,'technolovers-rave','technolovers-rave/mp3-192','rave','techno','technolovers-techno/mp3-192','technolovers-techno/mp3-128','technolovers-techno/aac-64','festival-sounds','festivalsounds','drummnbass','dark-techno','dubstep','big-room','tropical-house'])console.log('P',p,await probe(p));
 })();
