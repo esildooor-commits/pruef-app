@@ -4,7 +4,7 @@ const FEEDS = [
 ["golemki","Golem KI","ki","de","https://rss.golem.de/rss.php?feed=RSS2.0&ms=ki"],
 ["bigdata","BigData-Insider","ki","de","https://www.bigdata-insider.de/rss/news.xml"],
 ["epraxis","Elektronikpraxis","chips","de","https://www.elektronikpraxis.de/rss/news.xml"],
-["cbase","ComputerBase","chips","de","https://www.computerbase.de/rss/news.xml"],
+["cbase","ComputerBase","tech","de","https://www.computerbase.de/rss/news.xml"],
 ["dci","DataCenter-Insider","dc","de","https://www.datacenter-insider.de/rss/news.xml"],
 ["cloudi","CloudComputing-Insider","dc","de","https://www.cloudcomputing-insider.de/rss/news.xml"],
 ["heise","heise online","tech","de","https://www.heise.de/rss/heise-atom.xml"],

@@ -48,6 +48,7 @@ public class PageActivity extends Activity {
         setContentView(root);
         if (Build.VERSION.SDK_INT >= 30) {
             getWindow().setDecorFitsSystemWindows(false);
+            getWindow().setNavigationBarColor(Color.TRANSPARENT);
             root.setOnApplyWindowInsetsListener((v, in) -> {
                 android.graphics.Insets i = in.getInsets(WindowInsets.Type.systemBars()
                         | WindowInsets.Type.displayCutout() | WindowInsets.Type.ime());

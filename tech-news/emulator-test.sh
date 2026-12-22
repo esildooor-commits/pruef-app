@@ -17,7 +17,7 @@ s=open('out/u.xml',encoding='utf-8').read();t=re.findall(r' text="([^"]*)"',s)
 print('TEST',sys.argv[1],'zeichen',sum(map(len,t)),'bilder',s.count('android.widget.Image"'),'fallback',any('Leseansicht' in x or 'Datenschutz-Hinweis' in x for x in t),'zurueckleiste',any('Zurück zum Artikel' in x for x in t))
 P
 }
-dump; stat Liste; adb exec-out screencap -p > out/shot-liste.png
+dump; sleep 4; dump; stat Liste; adb exec-out screencap -p > out/shot-liste.png
 tap 'Schrift einstellen'; sleep 2; adb exec-out screencap -p > out/shot-schrift.png; dump; tap '^Fertig'; sleep 1
 for n in 0 2; do
  dump; tap 'heise online|Elektronikpraxis|ComputerBase|Insider|t3n|MaschinenMarkt' $n; sleep 1
@@ -36,5 +36,5 @@ adb root >/dev/null; sleep 4; adb wait-for-device
 adb shell am start -W -n $P/.PageActivity --es url https://en.wikipedia.org/wiki/Semiconductor | grep Status; sleep 12
 dump; stat Seitenansicht; adb exec-out screencap -p > out/shot-seite.png
 tap 'Zurück zum Artikel'; sleep 3; dump; stat NachZurueck
-adb logcat -d | grep -E 'FATAL|AndroidRuntime: |CONSOLE.*Error' | grep -v 'VM exit' | head -20 | sed 's/^/TEST-LOG /'
+adb logcat -d | grep -E 'FATAL|E AndroidRuntime|CONSOLE.*Error' | grep -v 'VM exit' | head -20 | sed 's/^/TEST-LOG /'
 adb shell dumpsys activity activities | grep -m1 -E 'ResumedActivity' | sed 's/^/TEST /'
