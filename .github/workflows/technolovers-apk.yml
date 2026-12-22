@@ -1,0 +1,13 @@
+name: Technolovers APK
+on:
+  push:
+    branches: [test-technolovers-apk]
+permissions:
+  contents: write
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v5
+      - run: node technolovers/discover.js
