@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' file:; style-src 'self' file:; font-src 'self' file:">
+<title>Technolovers Radio</title><link rel="stylesheet" href="style.css"></head><body>
+<div id="app">
+ <main id="view"></main>
+ <button id="mini" aria-label="Player öffnen"><span class="mt"><b id="miniName"></b><span id="miniSong"></span></span></button>
+ <button id="miniPlay" class="round" aria-label="Abspielen"></button>
+ <nav>
+  <button data-v="sender"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h10"/></svg>Sender</button>
+  <button data-v="klang"><svg viewBox="0 0 24 24"><path d="M6 4v6M6 14v6M12 4v9M12 17v3M18 4v3M18 11v9M4 12h4M10 15h4M16 9h4"/></svg>Klang</button>
+  <button data-v="titel"><svg viewBox="0 0 24 24"><path d="M12 7v5l3 2"/><circle cx="12" cy="12" r="8.5"/></svg>Titelliste</button>
+ </nav>
+</div>
+<section id="full" class="hide" aria-label="Player">
+ <div class="ftop"><button id="fclose" class="ib" aria-label="Schließen"><svg viewBox="0 0 24 24"><path d="M5 9l7 7 7-7"/></svg></button>
+  <button id="ftimer" class="ib wide" aria-label="Einschlaf-Timer"><span id="fleft"></span><svg viewBox="0 0 24 24"><path d="M19 14.5A8 8 0 0 1 9.500 5 8 8 0 1 0 19 14.500z"/></svg></button></div>
+ <h1 id="fname"></h1><p id="fdesc"></p>
+ <canvas id="bars" aria-hidden="true"></canvas>
+ <div id="fsong" aria-live="polite"></div>
+ <div class="ctl"><button id="prev" class="ib big" aria-label="Voriger Sender"><svg viewBox="0 0 24 24"><path class="fill" d="M19 5v14L8 12zM6 5v14"/></svg></button>
+  <button id="play" aria-label="Abspielen"></button>
+  <button id="next" class="ib big" aria-label="Nächster Sender"><svg viewBox="0 0 24 24"><path class="fill" d="M5 5v14l11-7zM18 5v14"/></svg></button></div>
+ <div class="vol"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10v4h3l5 4V6L7 10z"/></svg><input id="vol" type="range" min="0" max="100" aria-label="Lautstärke in der App"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10v4h3l5 4V6L7 10zM15.500 9a4 4 0 0 1 0 6M18 6.500a8 8 0 0 1 0 11"/></svg></div>
+ <div class="fact"><button id="ffav" class="ib" aria-label="Favorit"></button><button id="fklang" class="ib txt">Klang</button><button id="ffind" class="ib txt">Titel suchen</button><button id="fshare" class="ib" aria-label="Titel teilen"><svg viewBox="0 0 24 24"><path d="M12 15V4M8 8l4-4 4 4M5 13v7h14v-7"/></svg></button></div>
+</section>
+<div id="shade" class="hide"></div>
+<section id="sheet" class="hide" role="dialog" aria-label="Einschlaf-Timer"><h2>Einschlaf-Timer</h2><p id="sinfo"></p><div class="chips" id="stimes"></div><button id="soff" class="line">Timer ausschalten</button></section>
+<script src="stations.js"></script><script src="app.js"></script></body></html>
