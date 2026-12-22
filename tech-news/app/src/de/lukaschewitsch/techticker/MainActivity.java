@@ -5,7 +5,6 @@ import android.content.ActivityNotFoundException;
 import android.content.Intent;
 import android.content.res.Configuration;
 import android.graphics.Color;
-import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.view.View;
@@ -26,6 +25,7 @@ public class MainActivity extends Activity {
     private final ExecutorService pool = Executors.newFixedThreadPool(8);
     private WebView web;
     private boolean ready;
+    private String browserAgent;
 
     @Override protected void onCreate(Bundle state) {
         super.onCreate(state);
@@ -55,6 +55,7 @@ public class MainActivity extends Activity {
         getWindow().setStatusBarColor(Build.VERSION.SDK_INT >= 30 ? Color.TRANSPARENT : bg);
         getWindow().setNavigationBarColor(Build.VERSION.SDK_INT >= 30 ? Color.TRANSPARENT : bg);
 
+        browserAgent = WebSettings.getDefaultUserAgent(this);
         WebSettings s = web.getSettings();
         s.setJavaScriptEnabled(true);
         s.setDomStorageEnabled(true);
@@ -89,20 +90,25 @@ public class MainActivity extends Activity {
     private static boolean isWeb(String u) { return u != null && u.startsWith("https://"); }
 
     private class Bridge {
-        @JavascriptInterface public void fetch(int id, String url) {
+        @JavascriptInterface public void fetch(int id, String url) { get(id, url, null); }
+
+        // Artikelseite laden, mit den Cookies, die der Nutzer in der Seitenansicht selbst bestätigt hat
+        @JavascriptInterface public void page(int id, String url) { get(id, url, browserAgent); }
+
+        @JavascriptInterface public void web(String url) {
+            if (isWeb(url)) launch(new Intent(MainActivity.this, PageActivity.class).putExtra("url", url));
+        }
+
+        private void get(int id, String url, String agent) {
             pool.execute(() -> {
-                boolean ok; String text;
-                try { text = download(url); ok = true; }
+                boolean ok; String text; String[] at = {url};
+                try { text = download(at, agent); ok = true; }
                 catch (UnknownHostException e) { ok = false; text = "Keine Verbindung"; }
                 catch (SocketTimeoutException e) { ok = false; text = "Zeitüberschreitung"; }
                 catch (Exception e) { ok = false; text = String.valueOf(e.getMessage()); }
-                String call = "onFetch(" + id + "," + ok + "," + JSONObject.quote(text) + ")";
+                String call = "onFetch(" + id + "," + ok + "," + JSONObject.quote(text) + "," + JSONObject.quote(at[0]) + ")";
                 runOnUiThread(() -> js(call));
             });
-        }
-
-        @JavascriptInterface public void open(String url) {
-            if (isWeb(url)) launch(new Intent(Intent.ACTION_VIEW, Uri.parse(url)).addCategory(Intent.CATEGORY_BROWSABLE));
         }
 
         @JavascriptInterface public void share(String title, String url) {
@@ -118,7 +124,8 @@ public class MainActivity extends Activity {
         }
     }
 
-    private static String download(String url) throws IOException {
+    private static String download(String[] at, String agent) throws IOException {
+        String url = at[0];
         for (int hop = 0; hop < 6; hop++) {
             if (!isWeb(url)) throw new IOException("Unsichere Adresse");
             HttpURLConnection c = (HttpURLConnection) new URL(url).openConnection();
@@ -126,11 +133,17 @@ public class MainActivity extends Activity {
                 c.setConnectTimeout(12000);
                 c.setReadTimeout(15000);
                 c.setInstanceFollowRedirects(false);
-                c.setRequestProperty("User-Agent", "Mozilla/5.0 (Linux; Android 14) TechTicker/1.0");
-                c.setRequestProperty("Accept", "application/rss+xml, application/atom+xml, application/xml, text/xml, */*");
+                c.setRequestProperty("User-Agent", agent != null ? agent : "Mozilla/5.0 (Linux; Android 14) TechTicker/1.0");
+                c.setRequestProperty("Accept", agent != null ? "text/html,*/*" : "application/rss+xml, application/atom+xml, application/xml, text/xml, */*");
+                if (agent != null) {
+                    c.setRequestProperty("Accept-Language", "de-DE,de;q=0.9,en;q=0.7");
+                    String cookie = CookieManager.getInstance().getCookie(url);
+                    if (cookie != null) c.setRequestProperty("Cookie", cookie);
+                }
                 int code = c.getResponseCode();
                 if (code >= 300 && code < 400 && c.getHeaderField("Location") != null) {
                     url = new URL(new URL(url), c.getHeaderField("Location")).toString();
+                    at[0] = url;
                     continue;
                 }
                 if (code != 200) throw new IOException("Fehler " + code);
@@ -145,7 +158,7 @@ public class MainActivity extends Activity {
                 byte[] data = out.toByteArray();
                 String type = c.getContentType() == null ? "" : c.getContentType();
                 Matcher m = Pattern.compile("charset=[\"']?([\\w-]+)", Pattern.CASE_INSENSITIVE).matcher(type);
-                Matcher x = Pattern.compile("encoding=[\"']([\\w-]+)").matcher(new String(data, 0, Math.min(200, data.length), "ISO-8859-1"));
+                Matcher x = Pattern.compile(agent != null ? "(?i)charset=[\"']?([\\w-]+)" : "encoding=[\"']([\\w-]+)").matcher(new String(data, 0, Math.min(agent != null ? 4096 : 200, data.length), "ISO-8859-1"));
                 String cs = m.find() ? m.group(1) : x.find() ? x.group(1) : "UTF-8";
                 try { return new String(data, Charset.forName(cs)); }
                 catch (IllegalArgumentException e) { return new String(data, "UTF-8"); }

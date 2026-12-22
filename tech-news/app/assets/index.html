@@ -1,11 +1,11 @@
 <!DOCTYPE html>
 <html lang="de"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' file:; style-src 'self' file:; img-src https: data:">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' file:; style-src 'self' file:; font-src 'self' file:; img-src https: data:">
 <title>Tech-Ticker</title><link rel="stylesheet" href="style.css"></head><body>
 <header>
  <div class="top"><div><h1>Tech-Ticker</h1><p id="stand" role="status"></p></div>
- <button id="reload" class="icon" aria-label="Neu laden"><svg viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-2.3 6.3M20 4v7h-7"/></svg></button></div>
+ <div class="tools"><button class="icon aa" data-aa aria-label="Schrift einstellen">Aa</button><button id="reload" class="icon" aria-label="Neu laden"><svg viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-2.3 6.3M20 4v7h-7"/></svg></button></div></div>
  <input id="q" type="search" placeholder="Suchen, z. B. TSMC oder Infineon" aria-label="Nachrichten durchsuchen" autocomplete="off">
  <div id="tabs"></div>
 </header>
@@ -13,4 +13,16 @@
 <nav><button data-v="news"><svg viewBox="0 0 24 24"><path d="M4 5h16v14H4zM8 9h8M8 13h8"/></svg>Nachrichten</button>
 <button data-v="saved"><svg viewBox="0 0 24 24"><path d="M6 4h12v16l-6-4-6 4z"/></svg>Gemerkt</button>
 <button data-v="src"><svg viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h2M10 17h10M14 5v4M8 15v4"/></svg>Quellen</button></nav>
-<script src="feeds.js"></script><script src="app.js"></script></body></html>
+<section id="reader" class="hide" aria-label="Artikel" tabindex="-1">
+ <div class="bar"><button id="back" class="icon" aria-label="Zurück"><svg viewBox="0 0 24 24"><path d="M19 12H5M11 6l-6 6 6 6"/></svg></button>
+ <div class="tools" id="rtools"><button class="icon aa" data-aa aria-label="Schrift einstellen">Aa</button></div></div>
+ <div id="art"></div></section>
+<div id="shade" class="hide"></div>
+<section id="sheet" class="hide" role="dialog" aria-label="Schrift">
+ <div class="sheethead"><h2>Schrift</h2><button id="done">Fertig</button></div>
+ <p class="lab" id="lsize">Schriftgröße <output id="sizeout"></output></p>
+ <div class="size"><button id="minus" class="icon" aria-label="Kleiner">A−</button><input id="size" type="range" min="14" max="32" step="1" aria-labelledby="lsize"><button id="plus" class="icon" aria-label="Größer">A+</button></div>
+ <p class="lab">Schriftart</p><div class="opts" id="fonts"></div>
+ <p class="lab">Zeilenabstand</p><div class="opts" id="gaps"></div>
+</section>
+<script src="readability.js"></script><script src="extract.js"></script><script src="feeds.js"></script><script src="app.js"></script></body></html>

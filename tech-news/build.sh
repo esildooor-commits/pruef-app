@@ -2,7 +2,7 @@
 # Baut die APK ohne Gradle, nur mit den Android-SDK-Werkzeugen.
 set -euo pipefail
 cd "$(dirname "$0")"
-VC=${1:-1}; VN="1.0.$VC"
+VC=${1:-1}; VN="1.1.$VC"
 BT=$(ls -d "$ANDROID_HOME"/build-tools/3[5-9].* | grep -v rc | sort -V | tail -1)
 PF=$(ls -d "$ANDROID_HOME"/platforms/android-3[5-9]* | sort -V | head -1)/android.jar
 echo "Werkzeuge: $BT  Plattform: $PF"

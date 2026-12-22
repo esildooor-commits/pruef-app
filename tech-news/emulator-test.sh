@@ -1,0 +1,37 @@
+#!/usr/bin/env bash
+# Startet die APK im Android-Emulator, öffnet Artikel und meldet nur Kennzahlen.
+cd "$(dirname "$0")"; P=de.lukaschewitsch.techticker
+adb logcat -c; adb install -r out/Tech-Ticker.apk; adb shell am start -W -n $P/.MainActivity | grep -E 'Status|TotalTime'; sleep 25
+dump(){ for i in 1 2 3; do adb shell uiautomator dump /sdcard/u.xml >/dev/null 2>&1 && break; sleep 3; done; adb pull /sdcard/u.xml out/u.xml >/dev/null; }
+tap(){ python3 - "$1" "${2:-0}" <<'P'
+import re,sys,subprocess,html
+s=html.unescape(open('out/u.xml',encoding='utf-8').read())
+m=[x for x in re.findall(r'<node [^>]*?text="(.*?)" resource-id="(.*?)" class="(.*?)".*?content-desc="(.*?)".*?bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"',s,re.S) if re.search(sys.argv[1],x[0]+'|'+x[3])]
+if len(m)<=int(sys.argv[2]):print('TEST nicht gefunden',sys.argv[1]);sys.exit()
+x=m[int(sys.argv[2])];a,b,c,d=map(int,x[4:]);print('TEST tippe',sys.argv[1]);subprocess.run(['adb','shell','input','tap',str((a+c)//2),str((b+d)//2)])
+P
+}
+stat(){ python3 - "$1" <<'P'
+import re,sys
+s=open('out/u.xml',encoding='utf-8').read();t=re.findall(r' text="([^"]*)"',s)
+print('TEST',sys.argv[1],'zeichen',sum(map(len,t)),'bilder',s.count('android.widget.Image"'),'fallback',any('Leseansicht' in x or 'Datenschutz-Hinweis' in x for x in t),'zurueckleiste',any('Zurück zum Artikel' in x for x in t))
+P
+}
+dump; stat Liste; adb exec-out screencap -p > out/shot-liste.png
+tap 'Schrift einstellen'; sleep 2; adb exec-out screencap -p > out/shot-schrift.png; dump; tap '^Fertig'; sleep 1
+for n in 0 2; do
+ dump; tap 'heise online|Elektronikpraxis|ComputerBase|Insider|t3n|MaschinenMarkt' $n; sleep 1
+ # Der Treffer ist die Quellenzeile, der Artikel liegt darüber
+ dump; python3 - "$n" <<'P'
+import re,subprocess,html
+s=html.unescape(open('out/u.xml',encoding='utf-8').read())
+b=[tuple(map(int,x)) for x in re.findall(r'class="android.widget.Button"[^>]*bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"',s)]
+g=[x for x in b if x[2]-x[0]>700 and 500<(x[1]+x[3])//2<2000]
+print('TEST Artikel-Knoepfe',len(g))
+if g:x=g[-1];subprocess.run(['adb','shell','input','tap',str((x[0]+x[2])//2),str((x[1]+x[3])//2)])
+P
+ sleep 14; dump; stat Artikel$n; adb shell input keyevent 4; sleep 2; adb shell input swipe 500 1500 500 700; sleep 2
+done
+adb shell am start -n $P/.PageActivity 2>&1 | head -1 | cut -c1-60
+adb logcat -d | grep -E 'FATAL|AndroidRuntime: |CONSOLE.*(Error|Refused)' | grep -v 'VM exit' | head -20 | sed 's/^/TEST-LOG /'
+adb shell dumpsys activity activities | grep -m1 -E 'ResumedActivity' | sed 's/^/TEST /'

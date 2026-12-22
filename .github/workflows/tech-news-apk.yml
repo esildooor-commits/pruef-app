@@ -7,7 +7,7 @@ permissions:
 jobs:
   apk:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-java@v5
@@ -15,10 +15,22 @@ jobs:
       - run: tech-news/build.sh ${{ github.run_number }}
       - run: node tech-news/check-feeds.js
       - run: mkdir /tmp/t && cd /tmp/t && npm init -y >/dev/null && npm i jsdom >/dev/null && node $GITHUB_WORKSPACE/tech-news/check-articles.js
+      - run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        continue-on-error: true
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          script: tech-news/emulator-test.sh
       - name: Ergebnis im Ausgabe-Zweig ablegen
         run: |
           cd tech-news/out
           mkdir ../../../ausgabe && cp Tech-Ticker.apk feeds.tsv ../../../ausgabe/
+          cp shot-*.png ../../../ausgabe/ || true
           cd ../../../ausgabe
           git init -q -b tech-news-apk-ausgabe
           git add . 
