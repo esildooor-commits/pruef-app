@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Startet die APK im Android-Emulator, öffnet Artikel und meldet nur Kennzahlen.
 cd "$(dirname "$0")"; P=de.lukaschewitsch.techticker
+for i in $(seq 40); do adb shell dumpsys connectivity | grep -q "WIFI.*VALIDATED" && break; sleep 3; done; echo "TEST Netz nach $i"; sleep 15
 adb logcat -c; adb install -r out/Tech-Ticker.apk; adb shell am start -W -n $P/.MainActivity | grep -E 'Status|TotalTime'; sleep 25
 dump(){ for i in 1 2 3; do adb shell uiautomator dump /sdcard/u.xml >/dev/null 2>&1 && break; sleep 3; done; adb pull /sdcard/u.xml out/u.xml >/dev/null; }
 tap(){ python3 - "$1" "${2:-0}" <<'P'
