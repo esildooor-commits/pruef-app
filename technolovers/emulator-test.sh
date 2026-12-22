@@ -13,6 +13,7 @@ P
 st(){ echo "TEST [$1] $(adb shell dumpsys media_session | grep -A25 "$P" | grep -oE 'state=PlaybackState \{state=[A-Z_]*\(?[0-9]*|state=[0-9]+|description=[^,]*,[^,]*' | head -2 | tr '\n' ' ') audio=$(adb shell dumpsys audio | grep -c 'state:started') pid=$(adb shell pidof $P)"; }
 shot(){ adb exec-out screencap -p > out/shot-$1.png; }
 for i in $(seq 40); do adb shell dumpsys connectivity | grep -q "WIFI.*VALIDATED" && break; sleep 3; done; sleep 15
+adb shell settings put global hide_error_dialogs 1; adb shell am broadcast -a android.intent.action.CLOSE_SYSTEM_DIALOGS >/dev/null
 adb logcat -c; adb install -r out/Technolovers.apk; adb shell am start -W -n $P/.MainActivity | grep -E 'Status|Total'; sleep 8; dump; sleep 3; dump
 shot 1liste; tap '^Abspielen'; sleep 12; st "Techno startet"
 tap 'Player'; sleep 3; shot 2player
