@@ -14,11 +14,11 @@ jobs:
         with: { distribution: temurin, java-version: 17 }
       - run: tech-news/build.sh ${{ github.run_number }}
       - run: node tech-news/check-feeds.js
+      - run: mkdir /tmp/t && cd /tmp/t && npm init -y >/dev/null && npm i jsdom >/dev/null && node $GITHUB_WORKSPACE/tech-news/check-articles.js
       - name: Ergebnis im Ausgabe-Zweig ablegen
         run: |
           cd tech-news/out
           mkdir ../../../ausgabe && cp Tech-Ticker.apk feeds.tsv ../../../ausgabe/
-          tar czf ../../../ausgabe/feeds.tgz feeds
           cd ../../../ausgabe
           git init -q -b tech-news-apk-ausgabe
           git add . 
