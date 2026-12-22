@@ -97,7 +97,16 @@ public class PlayerService extends MediaSessionService implements Player.Listene
         note.setSmallIcon(R.drawable.ic_note);
         setMediaNotificationProvider(note);
         decorate();
+        if (Log.isLoggable(TAG, Log.DEBUG)) h.post(probe);
     }
+
+    /** Nur zum Testen (adb shell setprop log.tag.TLRadio DEBUG): zeigt, was die Klangverarbeitung ausgibt */
+    private final Runnable probe = new Runnable() {
+        @Override public void run() {
+            Log.d(TAG, "Pegel " + java.util.Arrays.toString(FX.dsp.spectrum(8, 0.35)));
+            h.postDelayed(this, 1000);
+        }
+    };
 
     @Override public MediaSession onGetSession(MediaSession.ControllerInfo c) { return session; }
 

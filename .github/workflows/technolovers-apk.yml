@@ -7,6 +7,34 @@ permissions:
 jobs:
   apk:
     runs-on: ubuntu-latest
+    timeout-minutes: 35
     steps:
       - uses: actions/checkout@v5
-      - run: bash technolovers/probe.sh
+      - uses: actions/setup-java@v5
+        with: { distribution: temurin, java-version: 17 }
+      - uses: gradle/actions/setup-gradle@v4
+        with: { gradle-version: '8.11.1' }
+      - run: node technolovers/check-streams.js
+      - name: Songtitel mitschreiben
+        run: (cd /tmp && for s in techno hardstyle house vocal-trance rave; do nohup timeout 420 curl -sL -H 'Icy-MetaData:1' -A 'TechnoloversRadioApp/1.0 (Android)' https://stream.technolovers.fm/technolovers-$s -o cap-$s.bin >/dev/null 2>&1 & done; sleep 1)
+      - name: Bauen
+        working-directory: technolovers
+        env: { BUILD_NO: '${{ github.run_number }}' }
+        run: |
+          mkdir -p /tmp/t && javac -d /tmp/t app/src/main/java/de/lukaschewitsch/technolovers/Dsp.java test/DspTest.java && java -cp /tmp/t de.lukaschewitsch.technolovers.DspTest
+          gradle --no-daemon -q :app:assembleRelease
+          mkdir -p out && cp app/build/outputs/apk/release/app-release.apk out/Technolovers.apk
+          BT=$(ls -d $ANDROID_HOME/build-tools/3[5-9].* | sort -V | tail -1); $BT/apksigner verify --print-certs out/Technolovers.apk | head -2; $BT/aapt2 dump badging out/Technolovers.apk | grep -E 'package|permission' | sed 's/^/TEST /'; ls -la out
+      - run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        continue-on-error: true
+        with: { api-level: 34, target: google_apis, arch: x86_64, profile: pixel_6, ram-size: 4096M, disable-animations: false, script: technolovers/emulator-test.sh }
+      - run: for f in /tmp/cap-*.bin; do echo "TEST Titel $f $(stat -c%s $f) $(grep -aoE "StreamTitle='[^;]{0,90}" $f | uniq -c | head -6 | tr '\n' ' ')"; done
+      - name: Ergebnis im Ausgabe-Zweig ablegen
+        run: |
+          mkdir ../ausgabe && cp technolovers/out/Technolovers.apk ../ausgabe/ && (cp technolovers/out/shot-*.png ../ausgabe/ || true)
+          cd ../ausgabe && git init -q -b technolovers-apk-ausgabe && git add .
+          git -c user.name=github-actions -c user.email=actions@github.com commit -qm "APK Build ${{ github.run_number }}"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" technolovers-apk-ausgabe
