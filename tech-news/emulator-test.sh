@@ -36,5 +36,5 @@ adb root >/dev/null; sleep 4; adb wait-for-device
 adb shell am start -W -n $P/.PageActivity --es url https://en.wikipedia.org/wiki/Semiconductor | grep Status; sleep 12
 dump; stat Seitenansicht; adb exec-out screencap -p > out/shot-seite.png
 tap 'Zurück zum Artikel'; sleep 3; dump; stat NachZurueck
-adb logcat -d | grep -E 'FATAL|E AndroidRuntime|CONSOLE.*Error' | grep -v 'VM exit' | head -20 | sed 's/^/TEST-LOG /'
+adb logcat -d -b all | grep -iE 'techticker.*(died|kill|crash|anr)|am_(crash|kill|proc_died|anr|low)|lowmemorykiller|F DEBUG|FATAL|Render process|render_process_gone|signal [0-9]+ |webview.*(kill|updat|replac)|PACKAGE_REPLACED|FORCE.*stop|E AndroidRuntime' | grep -v 'grep' | head -50 | cut -c1-330 | sed 's/^/TEST-LOG /'
 adb shell dumpsys activity activities | grep -m1 -E 'ResumedActivity' | sed 's/^/TEST /'
