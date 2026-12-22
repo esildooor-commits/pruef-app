@@ -72,6 +72,15 @@ public class PageActivity extends Activity {
             }
         });
         web.setWebViewClient(new WebViewClient() {
+            // Beendet Android den Anzeigeprozess (z. B. wenig Speicher), App weiterlaufen lassen
+            @Override public boolean onRenderProcessGone(WebView v, RenderProcessGoneDetail d) {
+                android.util.Log.w("TechTicker", "Anzeigeprozess beendet, crash=" + d.didCrash());
+                ((android.view.ViewGroup) v.getParent()).removeView(v);
+                v.destroy();
+                web = null;
+                finish();
+                return true;
+            }
             @Override public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) {
                 Uri u = r.getUrl();
                 return !"https".equals(u.getScheme()); // keine App-Sprünge

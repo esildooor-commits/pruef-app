@@ -65,6 +65,16 @@ public class MainActivity extends Activity {
         s.setAllowContentAccess(false);
         web.addJavascriptInterface(new Bridge(), "Native");
         web.setWebViewClient(new WebViewClient() {
+            // Beendet Android den Anzeigeprozess (z. B. wenig Speicher), App weiterlaufen lassen
+            @Override public boolean onRenderProcessGone(WebView v, RenderProcessGoneDetail d) {
+                android.util.Log.w("TechTicker", "Anzeigeprozess beendet, crash=" + d.didCrash());
+                ((android.view.ViewGroup) v.getParent()).removeView(v);
+                v.destroy();
+                web = null;
+                ready = false;
+                if (!isFinishing()) recreate();
+                return true;
+            }
             // Fremde Seiten nie in der App laden
             @Override public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) { return true; }
             @Override public void onPageFinished(WebView v, String u) { ready = true; }
