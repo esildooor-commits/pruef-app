@@ -1,5 +1,5 @@
 'use strict';
-const CATS={all:'Alle',ki:'KI',chips:'Halbleiter',dc:'Rechenzentren',tech:'Technologie',auto:'Industrie & Automation'};
+const CATS={all:'Überblick',ki:'KI',chips:'Halbleiter',dc:'Rechenzentren',tech:'Technologie',auto:'Industrie & Automation'};
 // Stichwörter: ordnen Meldungen aus allgemeinen Quellen zusätzlich einem Thema zu
 const WORDS={
  ki:/\bKI\b|\bKI-|künstliche\w* intelligenz|\bAI\b|artificial intelligence|\bLLMs?\b|chatgpt|openai|anthropic|\bclaude\b|gemini|deepseek|mistral|sprachmodell|machine learning|maschinelles lernen|copilot/i,
@@ -71,7 +71,7 @@ function head(){
  document.querySelectorAll('#tabs button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.c===cat));
 }
 function card(i,lead){
- const c=cat!=='all'&&view==='news'?cat:i.cats[0],a=el('article',c+(lead?' lead':'')+(read.has(i.id)?' read':'')),o=el('button','open'),d=el('div');
+ const c=cat!=='all'&&view==='news'?cat:i.cats.find(c=>c!=='tech')||'tech',a=el('article',c+(lead?' lead':'')+(read.has(i.id)?' read':'')),o=el('button','open'),d=el('div');
  d.append(el('h3','',i.title));if(i.sum&&norm(i.sum)!==norm(i.title))d.append(el('p','sum',i.sum));o.append(d);
  if(i.img){const p=el('img');p.alt='';p.loading='lazy';p.referrerPolicy='no-referrer';p.onerror=()=>p.remove();p.src=i.img;o.append(p)}
  o.onclick=()=>{read.add(i.id);save('read',[...read].slice(-1500));a.classList.add('read');Native.open(i.link)};
@@ -87,7 +87,7 @@ function render(){
  head();const M=$('#main');M.replaceChildren();
  if(view==='src')return sources(M);
  const q=$('#q').value.trim().toLowerCase();
- let l=view==='saved'?saved:items.filter(i=>on[i.fid]&&(cat==='all'||i.cats.includes(cat)));
+ let l=view==='saved'?saved:items.filter(i=>on[i.fid]&&(cat==='all'?i.cats.some(c=>c!=='tech'):i.cats.includes(cat)));
  if(q)l=l.filter(i=>(i.title+' '+i.sum+' '+i.src).toLowerCase().includes(q));
  if(!l.length){
   if(q)M.append(empty(`Nichts gefunden zu „${q}“.`));
