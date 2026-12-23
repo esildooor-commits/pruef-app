@@ -30,7 +30,7 @@ jobs:
           sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
       - uses: reactivecircus/android-emulator-runner@v2
         continue-on-error: true
-        with: { api-level: 34, target: google_apis, arch: x86_64, profile: pixel_6, ram-size: 4096M, disable-animations: false, script: technolovers/emulator-test.sh }
+        with: { api-level: 34, target: google_apis, arch: x86_64, profile: pixel_6, ram-size: 4096M, disable-animations: false, script: bash technolovers/emulator-quick.sh }
       - run: for f in /tmp/cap-*.bin; do echo "TEST Titel $f $(stat -c%s $f) $(grep -aoE "StreamTitle='[^;]{0,90}" $f | uniq -c | head -6 | tr '\n' ' ')"; done
       - name: Ergebnis im Ausgabe-Zweig ablegen
         run: |

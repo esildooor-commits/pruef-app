@@ -169,13 +169,11 @@ public class PlayerService extends MediaSessionService implements Player.Listene
         c.drawColor(color(s.group));
         Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
         p.setColor(0xFF101012);
-        p.setTypeface(Typeface.create("sans-serif-condensed", Typeface.BOLD));
-        String[] w = s.name.toUpperCase(java.util.Locale.GERMAN).replace(" & ", " &_").split(" ");
-        float size = 110;
-        for (String x : w) { p.setTextSize(110); size = Math.min(size, 110 * 330 / Math.max(330, p.measureText(x))); }
-        size = Math.min(size, 330f / w.length);
-        p.setTextSize(size);
-        for (int i = 0; i < w.length; i++) c.drawText(w[i].replace('_', ' '), 26, 358 - (w.length - 1 - i) * size * 0.92f, p);
+        // Nur das Zeichen: Den Namen schreibt Android selbst über das Bild
+        p.setStrokeWidth(20);
+        p.setStrokeCap(Paint.Cap.ROUND);
+        float[][] bar = {{6.9f, 14.4f}, {3.2f, 18.1f}, {3.2f, 21.2f}, {6.9f, 24.3f}, {3.2f, 21.2f}, {3.2f, 18.1f}, {6.9f, 14.4f}};
+        for (int i = 0; i < bar.length; i++) c.drawLine(84 + i * 36, 60 + bar[i][0] * 10, 84 + i * 36, 60 + bar[i][1] * 10, p);
         ByteArrayOutputStream o = new ByteArrayOutputStream();
         b.compress(Bitmap.CompressFormat.PNG, 100, o);
         b.recycle();

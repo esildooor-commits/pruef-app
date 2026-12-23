@@ -30,7 +30,7 @@ function paint(){
  for(const n of['mini','miniPlay','full'])for(const g in G)$('#'+n).classList.toggle(g,g===c.g);
  $('#miniName').textContent=c.name;$('#miniSong').textContent=t;
  if(k!==lastIcon){lastIcon=k;icon($('#miniPlay'));icon($('#play'))}
- $('#fname').textContent=c.name;$('#fname').classList.toggle('long',c.name.length>16);$('#fdesc').textContent=c.desc;
+ $('#fname').textContent=c.name;$('#fname').classList.toggle('long',c.name.length>16);$('#fdesc').textContent=c.desc;fit();
  const F=$('#fsong'),m=st.playing&&st.song?st.song.split(' - '):null;
  F.replaceChildren(...(m&&m.length>1?[m.slice(1).join(' - '),el('span','',m[0])]:[t]));
  const real=!!st.song&&st.song!=='Werbung';$('#ffind').classList.toggle('hide',!real);$('#fshare').classList.toggle('hide',!real);
@@ -99,7 +99,9 @@ function titel(V){
  const c=el('button','line','Liste leeren');c.onclick=()=>{Native.clearHistory();setTimeout(render,150)};const w=el('div','pad');w.append(c);V.append(w);
 }
 
-function open(o){full=o;$('#full').classList.toggle('hide',!o);o?Native.bar(COL[cur().g],true):Native.bar('#101012',false);if(o)$('#fclose').focus({preventScroll:true});loop()}
+// Sendername so groß wie möglich, aber nie mitten im Wort getrennt
+let fitted='';function fit(){const e=$('#fname'),k=e.textContent+innerWidth;if(!full||k===fitted)return;fitted=k;e.style.overflowWrap='normal';e.style.wordBreak='normal';e.style.hyphens='none';e.style.fontSize='';let z=parseFloat(getComputedStyle(e).fontSize);while(e.scrollWidth>e.clientWidth&&z>30)e.style.fontSize=(z-=2)+'px'}
+function open(o){full=o;$('#full').classList.toggle('hide',!o);if(o)fit();o?Native.bar(COL[cur().g],true):Native.bar('#101012',false);if(o)$('#fclose').focus({preventScroll:true});loop()}
 // ---- Spektrum: läuft nur, wenn der große Player sichtbar ist und Musik spielt ----
 const still=matchMedia('(prefers-reduced-motion:reduce)').matches,N=28;let run=false,h=new Array(N).fill(0);
 function draw(){const c=$('#bars'),d=devicePixelRatio||1,w=c.clientWidth*d,H=c.clientHeight*d;if(!w)return;if(c.width!==w||c.height!==H){c.width=w;c.height=H}
@@ -107,7 +109,7 @@ function draw(){const c=$('#bars'),d=devicePixelRatio||1,w=c.clientWidth*d,H=c.c
 function loop(){if(!full){return}if(run)return;if(still||document.hidden||!st.playing){h.fill(0);draw();return}
  run=true;let t0=0;const f=t=>{if(!full||document.hidden||!st.playing){run=false;h.fill(0);if(full)draw();return}
   if(t-t0>38){t0=t;const v=Native.spectrum(N).split(',');for(let i=0;i<N;i++)h[i]=Math.max(+v[i]||0,h[i]-7);draw()}requestAnimationFrame(f)};requestAnimationFrame(f)}
-document.addEventListener('visibilitychange',loop);addEventListener('resize',()=>{if(full&&!run)draw()});
+document.addEventListener('visibilitychange',loop);addEventListener('resize',()=>{fit();if(full&&!run)draw()});
 
 let dragVol=false;const V=$('#vol');V.onpointerdown=()=>dragVol=true;V.onpointerup=V.onpointercancel=()=>dragVol=false;V.oninput=()=>{V.style.setProperty('--p',V.value+'%');Native.volume(V.value/100)};
 $('#mini').onclick=()=>open(true);$('#fclose').onclick=()=>open(false);$('#miniPlay').onclick=$('#play').onclick=()=>Native.toggle();
