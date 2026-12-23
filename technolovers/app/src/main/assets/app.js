@@ -85,7 +85,7 @@ function klang(V){
  rg('Bass-Verstärkung',0,12,1,'bass',v=>v?'+'+v+' dB':'Aus');
  rg('Stereobreite',0,2,.1,'width',v=>v===0?'Mono':v===1?'Normal':Math.round(v*100)+' %');
  rg('Balance',-1,1,.1,'balance',v=>Math.abs(v)<.05?'Mitte':(v<0?'Links ':'Rechts ')+Math.round(Math.abs(v)*100)+' %');
- X.append(sw('Lautstärke angleichen','Leise Stellen lauter, laute leiser. Gut abends und im Auto.',()=>snd.level,v=>snd.level=v));
+ X.append(sw('Lautstärke angleichen','Leise Stellen lauter, laute leiser. Gut abends und im Auto.',()=>snd.level,v=>snd.level=v),sw('Balken im Player','Bewegen sich zur Musik.',()=>viz,v=>{viz=v;save('viz',v)}));
  const R=el('button','line','Alles zurücksetzen');R.onclick=()=>{snd={on:true,gain:[...PRE.Neutral],bass:0,width:1,balance:0,level:false};setSnd();const y=V.scrollTop;render();V.scrollTop=y};
  P.append(C,E,X,R);off();chips();V.append(P);
 }
@@ -103,11 +103,12 @@ function titel(V){
 let fitted='';function fit(){const e=$('#fname'),k=e.textContent+innerWidth;if(!full||k===fitted)return;fitted=k;e.style.overflowWrap='normal';e.style.wordBreak='normal';e.style.hyphens='none';e.style.fontSize='';let z=parseFloat(getComputedStyle(e).fontSize);while(e.scrollWidth>e.clientWidth&&z>30)e.style.fontSize=(z-=2)+'px'}
 function open(o){full=o;$('#full').classList.toggle('hide',!o);if(o)fit();o?Native.bar(COL[cur().g],true):Native.bar('#101012',false);if(o)$('#fclose').focus({preventScroll:true});loop()}
 // ---- Spektrum: läuft nur, wenn der große Player sichtbar ist und Musik spielt ----
-const still=matchMedia('(prefers-reduced-motion:reduce)').matches,N=28;let run=false,h=new Array(N).fill(0);
+// Eigener Schalter statt Systemeinstellung: Viele Handys schalten Animationen ab (z. B. Akkusparen), die Balken sollen trotzdem laufen
+let viz=load('viz',true);const N=28;let run=false,h=new Array(N).fill(0);
 function draw(){const c=$('#bars'),d=devicePixelRatio||1,w=c.clientWidth*d,H=c.clientHeight*d;if(!w)return;if(c.width!==w||c.height!==H){c.width=w;c.height=H}
  const x=c.getContext('2d'),s=w/N;x.clearRect(0,0,w,H);x.fillStyle='#101012';for(let i=0;i<N;i++){const b=Math.max(3*d,h[i]/100*H);x.fillRect(i*s,H-b,s*.68,b)}}
-function loop(){if(!full){return}if(run)return;if(still||document.hidden||!st.playing){h.fill(0);draw();return}
- run=true;let t0=0;const f=t=>{if(!full||document.hidden||!st.playing){run=false;h.fill(0);if(full)draw();return}
+function loop(){if(!full){return}if(run)return;if(!viz||document.hidden||!st.playing){h.fill(0);draw();return}
+ run=true;let t0=0;const f=t=>{if(!full||!viz||document.hidden||!st.playing){run=false;h.fill(0);if(full)draw();return}
   if(t-t0>38){t0=t;const v=Native.spectrum(N).split(',');for(let i=0;i<N;i++)h[i]=Math.max(+v[i]||0,h[i]-7);draw()}requestAnimationFrame(f)};requestAnimationFrame(f)}
 document.addEventListener('visibilitychange',loop);addEventListener('resize',()=>{fit();if(full&&!run)draw()});
 

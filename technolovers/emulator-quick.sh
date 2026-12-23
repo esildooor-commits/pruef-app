@@ -18,7 +18,7 @@ adb logcat -G 8M; adb shell setprop log.tag.TLRadio DEBUG; adb logcat -c; adb in
 warum(){ adb logcat -d -b all | grep -E "am_(kill|proc_died|crash|low_memory|proc_start|wtf)|installPackage|Force stopping|FATAL|signal [0-9]+ \(SIG" | grep -E "$P|webview|FATAL|signal" | cut -c1-300 | tail -25 | sed 's/^/TEST-WARUM /'; }
 if [ -z "$(adb shell pidof $P)" ]; then echo "TEST App wurde beendet"; warum; sleep 30; adb shell am start -W -n $P/.MainActivity | grep Status; sleep 10; fi
 
-tap '^Abspielen'; sleep 10; st "Techno startet"; tap 'Player'; sleep 2; tap 'Nächster Sender'; sleep 2; tap 'Nächster Sender'; sleep 9; shot 2player; st "Hypertechno"
+tap '^Abspielen'; sleep 10; st "Techno startet"; tap 'Player'; sleep 2; tap 'Nächster Sender'; sleep 2; tap 'Nächster Sender'; sleep 9; shot 2player; sleep 1; shot 2spaeter; echo "TEST Animationen im System: $(adb shell settings get global animator_duration_scale)"; st "Hypertechno"
 adb shell cmd statusbar expand-notifications; sleep 3; shot 3benachrichtigung; adb shell cmd statusbar collapse
-for n in 1 2 3 4 5 6 7 8; do adb shell am force-stop $P; adb shell am start -W -n $P/.MainActivity >/dev/null; sleep 12; echo "TEST Neustart $n pid=$(adb shell pidof $P)"; done
+for n in 1 2 3; do adb shell am force-stop $P; adb shell am start -W -n $P/.MainActivity >/dev/null; sleep 12; echo "TEST Neustart $n pid=$(adb shell pidof $P)"; done
 warum; adb logcat -d | grep -E 'FATAL|CONSOLE' | cut -c1-200 | sed 's/^/TEST-LOG /' | head

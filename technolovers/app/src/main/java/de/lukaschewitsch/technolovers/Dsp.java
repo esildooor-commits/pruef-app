@@ -118,7 +118,7 @@ final class Dsp {
     /** Balken 0..100 für die Anzeige. delay gleicht den Vorlauf des Audiopuffers aus. */
     int[] spectrum(int bands, double delay) {
         int[] v = new int[bands];
-        if (System.nanoTime() - lastWrite > 1_500_000_000L) return v;
+        if (System.nanoTime() - lastWrite > 5_000_000_000L) return v;
         int N = 2048, at = pos - N - (int) (delay * rate);
         double[] re = new double[N], im = new double[N];
         for (int i = 0; i < N; i++) re[i] = ring[(at + i) & (RING - 1)] * (0.5 - 0.5 * Math.cos(2 * Math.PI * i / N));
