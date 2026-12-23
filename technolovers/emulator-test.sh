@@ -15,6 +15,8 @@ shot(){ adb exec-out screencap -p > out/shot-$1.png; }
 for i in $(seq 40); do adb shell dumpsys connectivity | grep -q "WIFI.*VALIDATED" && break; sleep 3; done; sleep 15
 adb shell settings put global hide_error_dialogs 1; adb shell am broadcast -a android.intent.action.CLOSE_SYSTEM_DIALOGS >/dev/null
 adb logcat -G 8M; adb shell setprop log.tag.TLRadio DEBUG; adb logcat -c; adb install -r out/Technolovers.apk; adb shell am start -W -n $P/.MainActivity | grep -E 'Status|Total'; sleep 8; dump; sleep 3; dump
+warum(){ adb logcat -d -b all | grep -E "am_(kill|proc_died|crash|low_memory|proc_start|wtf)|installPackage|Force stopping|FATAL|signal [0-9]+ \(SIG" | grep -E "$P|webview|FATAL|signal" | cut -c1-300 | tail -25 | sed 's/^/TEST-WARUM /'; }
+if [ -z "$(adb shell pidof $P)" ]; then echo "TEST App wurde beendet"; warum; sleep 30; adb shell am start -W -n $P/.MainActivity | grep Status; sleep 10; fi
 shot 1liste; tap '^Abspielen'; sleep 12; st "Techno startet"
 tap 'Player'; sleep 3; shot 2player
 tap 'Nächster Sender'; sleep 9; st "naechster Sender"
@@ -41,3 +43,4 @@ tap 'Titelliste'; sleep 2; shot 7titel
 adb logcat -d | grep -E 'FATAL|E AndroidRuntime|TLRadio|CONSOLE' | grep -v Pegel | cut -c1-230 | sed 's/^/TEST-LOG /' | head -40
 adb shell dumpsys meminfo $P | grep -E 'TOTAL PSS' | sed 's/^/TEST /'
 adb shell top -b -n 1 -p $(adb shell pidof $P) | tail -1 | sed 's/^/TEST CPU /'
+warum
