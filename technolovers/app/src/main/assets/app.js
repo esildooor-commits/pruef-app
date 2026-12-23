@@ -85,7 +85,7 @@ function klang(V){
   const mv=e=>{const r=t.getBoundingClientRect();set(12-(e.clientY-r.top)/r.height*24)};
   t.onpointerdown=e=>{t.setPointerCapture(e.pointerId);mv(e)};t.onpointermove=e=>{if(t.hasPointerCapture(e.pointerId))mv(e)};
   b.onkeydown=e=>{const d={ArrowUp:1,ArrowRight:1,ArrowDown:-1,ArrowLeft:-1}[e.key];if(d){e.preventDefault();set(snd.gain[i]+d)}};E.append(b)});
- const X=el('div','fx'),rg=(n,a,b,s,k,f)=>{const l=el('div','lab'),o=el('output'),r=el('input');l.append(el('span','',n),o);r.type='range';r.min=a;r.max=b;r.step=s;r.value=snd[k];r.setAttribute('aria-label',n);const p=()=>{o.textContent=f(snd[k]);r.style.setProperty('--p',(snd[k]-a)/(b-a)*100+'%');r.setAttribute('aria-valuetext',o.textContent)};r.oninput=()=>{snd[k]=+r.value;p();setSnd()};p();X.append(l,r)};
+ const X=el('div','fx'),rg=(n,a,b,s,k,f)=>{const l=el('div','lab'),o=el('output'),r=el('input');l.append(el('span','',n),o);r.type='range';r.min=a;r.max=b;r.step=s;r.value=snd[k];r.setAttribute('aria-label',n);const p=()=>{o.textContent=f(snd[k]);r.style.setProperty('--p',(snd[k]-a)/(b-a)*100+'%');r.setAttribute('aria-valuetext',o.textContent)};r.oninput=()=>{snd[k]=+r.value;p();setSnd()};p();let old=0;r.onpointerdown=()=>old=snd[k];r.onpointercancel=()=>{r.value=snd[k]=old;p();setSnd()};/* war nur Scrollen */X.append(l,r)};
  rg('Bass-Verstärkung',0,12,1,'bass',v=>v?'+'+v+' dB':'Aus');
  rg('Stereobreite',0,2,.1,'width',v=>v===0?'Mono':v===1?'Normal':Math.round(v*100)+' %');
  rg('Balance',-1,1,.1,'balance',v=>Math.abs(v)<.05?'Mitte':(v<0?'Links ':'Rechts ')+Math.round(Math.abs(v)*100)+' %');
