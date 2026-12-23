@@ -3,11 +3,15 @@ on:
   push:
     branches: [test-technolovers-apk]
 permissions:
-  contents: write
+  contents: read
 jobs:
-  probe:
+  messen:
     runs-on: ubuntu-latest
-    timeout-minutes: 50
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        sender: ["techno hardstyle house vocal-trance rave", "dark-techno deep-house lounge hypertechno trance", "psytrance edm eurodance drummnbass handsup", "minimal afro-house trap frenchcore uplifting-trance", "https://st01.sslstream.dlf.de/dlf/01/128/mp3/stream.mp3 https://stream.antenne.de/antenne/stream/mp3 https://streams.bigfm.de/bigfm-deutschland-128-mp3 https://streams.radiopsr.de/psr-live/mp3-192/mediaplayer https://stream.sunshine-live.de/live/mp3-192"]
     steps:
       - uses: actions/checkout@v5
-      - run: python3 technolovers/icy-probe.py 35
+      - run: sudo apt-get install -y -qq ffmpeg >/dev/null 2>&1; pip install -q faster-whisper numpy 2>&1 | tail -1; python3 technolovers/ton-messung.py 40 ${{ matrix.sender }}
