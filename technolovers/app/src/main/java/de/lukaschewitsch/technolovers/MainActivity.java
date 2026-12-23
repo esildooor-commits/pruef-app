@@ -117,6 +117,10 @@ public class MainActivity extends Activity {
         @JavascriptInterface public void toggle() { on(PlayerService::toggle); }
         @JavascriptInterface public void volume(float v) { on(p -> p.setVolume(v)); }
         @JavascriptInterface public void sleep(int min) { on(p -> p.sleep(min)); }
+        @JavascriptInterface public void skipAd() { on(p -> p.skipAd(false)); }
+        @JavascriptInterface public void goHome() { on(PlayerService::backByHand); }
+        @JavascriptInterface public void adAuto(boolean v) { on(p -> p.setAdAuto(v)); }
+        @JavascriptInterface public void adSecs(int s) { on(p -> p.setAdSecs(s)); }
         @JavascriptInterface public void clearHistory() { on(PlayerService::clearHistory); }
         @JavascriptInterface public void sound(String json) { on(p -> p.setSound(json)); }
         @JavascriptInterface public String history() { return getSharedPreferences("radio", MODE_PRIVATE).getString("history", "[]"); }

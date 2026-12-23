@@ -18,7 +18,17 @@ adb logcat -G 8M; adb shell setprop log.tag.TLRadio DEBUG; adb logcat -c; adb in
 warum(){ adb logcat -d -b all | grep -E "am_(kill|proc_died|crash|low_memory|proc_start|wtf)|installPackage|Force stopping|FATAL|signal [0-9]+ \(SIG" | grep -E "$P|webview|FATAL|signal" | cut -c1-300 | tail -25 | sed 's/^/TEST-WARUM /'; }
 if [ -z "$(adb shell pidof $P)" ]; then echo "TEST App wurde beendet"; warum; sleep 30; adb shell am start -W -n $P/.MainActivity | grep Status; sleep 10; fi
 
-tap '^Abspielen'; sleep 10; st "Techno startet"; tap 'Player'; sleep 2; tap 'Nächster Sender'; sleep 2; tap 'Nächster Sender'; sleep 9; shot 2player; sleep 1; shot 2spaeter; echo "TEST Animationen im System: $(adb shell settings get global animator_duration_scale)"; st "Hypertechno"
-adb shell cmd statusbar expand-notifications; sleep 3; shot 3benachrichtigung; adb shell cmd statusbar collapse
-for n in 1 2 3; do adb shell am force-stop $P; adb shell am start -W -n $P/.MainActivity >/dev/null; sleep 12; echo "TEST Neustart $n pid=$(adb shell pidof $P)"; done
-warum; adb logcat -d | grep -E 'FATAL|CONSOLE' | cut -c1-200 | sed 's/^/TEST-LOG /' | head
+
+warte(){ for i in $(seq "$2"); do adb shell dumpsys media_session | grep -q "description=$1," && { echo "TEST nach ${i}x2 s: $1"; return; }; sleep 2; done; echo "TEST NICHT erreicht: $1"; }
+tap '^Abspielen'; sleep 8; st "Start"
+tap '^Klang\|'; sleep 1; adb shell input swipe 500 1600 500 200 200; adb shell input swipe 500 1600 500 200 200; sleep 2; dump; tap '^1 Min'; shot 4einstellung
+tap 'Player'; sleep 2; dump; tap 'Werbung überspringen'; sleep 6; st "Werbung getippt"; shot 5werbung
+adb shell cmd statusbar expand-notifications; sleep 3; shot 6benachrichtigung; adb shell cmd statusbar collapse; sleep 1
+warte 'Techno' 40; st "automatisch zurueck"
+dump; tap 'Werbung überspringen'; sleep 4; dump; tap 'Nächster Ersatzsender'; sleep 5; st "zweiter Ersatz"; tap 'Jetzt zurück'; sleep 5; st "von Hand zurueck"
+tap 'Werbung überspringen'; sleep 4; tap 'Nächster Sender'; sleep 5; st "selbst weitergeschaltet"; sleep 62; st "bleibt dort"
+# Automatik: Im Testmodus gilt jeder Ton als Werbung
+adb shell setprop log.tag.TLRadioAd DEBUG; adb shell am force-stop $P; adb shell am start -W -n $P/.MainActivity >/dev/null; sleep 9; dump
+tap '^Klang\|'; sleep 1; adb shell input swipe 500 1600 500 200 200; adb shell input swipe 500 1600 500 200 200; sleep 2; dump; tap 'Automatisch umschalten'; sleep 1; shot 7automatik; dump; tap '^Abspielen'; sleep 4; st "Automatik an"; sleep 34; st "Automatik hat geschaltet"; tap 'Player'; sleep 2; shot 8automatik
+adb shell dumpsys cpuinfo | grep technolovers | head -2 | sed 's/^/TEST CPU /'
+adb logcat -d | grep -E 'FATAL|E AndroidRuntime|TLRadio|CONSOLE' | grep -v Pegel | cut -c1-200 | sed 's/^/TEST-LOG /' | tail -30

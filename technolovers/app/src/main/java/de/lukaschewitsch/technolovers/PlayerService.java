@@ -6,6 +6,7 @@ import android.content.Intent;
 import android.content.SharedPreferences;
 import android.graphics.*;
 import android.net.Uri;
+import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
 import android.os.SystemClock;
@@ -23,9 +24,14 @@ import androidx.media3.exoplayer.source.DefaultMediaSourceFactory;
 import androidx.media3.exoplayer.upstream.DefaultLoadErrorHandlingPolicy;
 import androidx.media3.exoplayer.upstream.LoadErrorHandlingPolicy;
 import androidx.media3.extractor.metadata.icy.IcyInfo;
+import androidx.media3.session.CommandButton;
 import androidx.media3.session.DefaultMediaNotificationProvider;
 import androidx.media3.session.MediaSession;
 import androidx.media3.session.MediaSessionService;
+import androidx.media3.session.SessionCommand;
+import androidx.media3.session.SessionResult;
+import com.google.common.util.concurrent.Futures;
+import com.google.common.util.concurrent.ListenableFuture;
 import java.io.ByteArrayOutputStream;
 import java.io.InputStream;
 import java.util.ArrayList;
@@ -52,6 +58,14 @@ public class PlayerService extends MediaSessionService implements Player.Listene
     private long pausedAt, sleepAt;
     private int errors;
     private String song = "", error = "";
+
+    // Werbepause: vorübergehend ein anderer Sender derselben Gruppe
+    static final String SKIP = "werbung", BACK = "zurueck";
+    private int home = -1, expect = -1;   // home = Sender, zu dem zurückgekehrt wird
+    private long backAt;
+    private boolean byApp;                // von der Automatik ausgelöst
+    private long quietUntil, autoAt;      // Automatik pausiert / Beginn der Zählung
+    private int autoCount;
 
     @Override public void onCreate() {
         super.onCreate();
@@ -92,11 +106,15 @@ public class PlayerService extends MediaSessionService implements Player.Listene
         player.addListener(this);
 
         session = new MediaSession.Builder(this, player).setSessionActivity(PendingIntent.getActivity(this, 0,
-                new Intent(this, MainActivity.class), PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT)).build();
+                new Intent(this, MainActivity.class), PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT))
+                .setCallback(new Buttons()).setMediaButtonPreferences(buttons()).build();
         DefaultMediaNotificationProvider note = new DefaultMediaNotificationProvider(this);
         note.setSmallIcon(R.drawable.ic_note);
         setMediaNotificationProvider(note);
         decorate();
+        FX.ear.onAd = () -> h.post(this::adHeard);
+        FX.ear.on = prefs.getBoolean("adAuto", false);
+        if (Log.isLoggable("TLRadioAd", Log.DEBUG)) FX.ear.limit = -999; // Test: alles gilt als Werbung
         if (Log.isLoggable(TAG, Log.DEBUG)) h.post(probe);
     }
 
@@ -113,6 +131,7 @@ public class PlayerService extends MediaSessionService implements Player.Listene
     @Override public void onDestroy() {
         h.removeCallbacksAndMessages(null);
         live = null;
+        FX.ear.onAd = null;
         session.release();
         player.release();
         super.onDestroy();
@@ -180,9 +199,88 @@ public class PlayerService extends MediaSessionService implements Player.Listene
         return o.toByteArray();
     }
 
+    // ---------- Werbepause ----------
+    private List<CommandButton> buttons() {
+        boolean away = home >= 0;
+        return List.of(new CommandButton.Builder(CommandButton.ICON_UNDEFINED)
+                .setCustomIconResId(away ? R.drawable.ic_back : R.drawable.ic_skip)
+                .setDisplayName(away ? "Zurück zu " + stations.get(home).name : "Werbung überspringen")
+                .setSessionCommand(new SessionCommand(away ? BACK : SKIP, Bundle.EMPTY)).build());
+    }
+
+    /** Tasten in Benachrichtigung und Sperrbildschirm */
+    private class Buttons implements MediaSession.Callback {
+        @Override public MediaSession.ConnectionResult onConnect(MediaSession s, MediaSession.ControllerInfo c) {
+            return new MediaSession.ConnectionResult.AcceptedResultBuilder(s).setAvailableSessionCommands(
+                    MediaSession.ConnectionResult.DEFAULT_SESSION_COMMANDS.buildUpon()
+                            .add(new SessionCommand(SKIP, Bundle.EMPTY)).add(new SessionCommand(BACK, Bundle.EMPTY)).build()).build();
+        }
+
+        @Override public ListenableFuture<SessionResult> onCustomCommand(MediaSession s, MediaSession.ControllerInfo c, SessionCommand cmd, Bundle a) {
+            if (cmd.customAction.equals(SKIP)) skipAd(false); else if (cmd.customAction.equals(BACK)) backByHand();
+            return Futures.immediateFuture(new SessionResult(SessionResult.RESULT_SUCCESS));
+        }
+    }
+
+    /** Die Erkennung meldet Sprache ohne Beat. Höchstens 4 Wechsel in 10 Minuten, damit es kein Hin und Her gibt. */
+    private void adHeard() {
+        long t = SystemClock.elapsedRealtime();
+        if (!prefs.getBoolean("adAuto", false) || !player.isPlaying() || t < quietUntil) return;
+        if (t - autoAt > 600000) { autoAt = t; autoCount = 0; }
+        if (++autoCount > 4) return;
+        skipAd(true);
+    }
+
+    void setAdAuto(boolean on) {
+        prefs.edit().putBoolean("adAuto", on).apply();
+        FX.ear.on = on;
+    }
+
+    /** Von Hand zurück: Dann war es wohl keine Werbung mehr, Automatik kurz in Ruhe lassen */
+    void backByHand() { quietUntil = SystemClock.elapsedRealtime() + 180000; goHome(); }
+
+    /** Auf einen anderen Sender derselben Gruppe wechseln und später zurück. Nochmal gedrückt: der nächste. */
+    void skipAd(boolean auto) {
+        int cur = player.getCurrentMediaItemIndex(), from = home < 0 ? cur : home, to = cur, n = stations.size();
+        do to = (to + 1) % n; while (to != cur && (to == from || !stations.get(to).group.equals(stations.get(from).group)));
+        if (to == cur) return;
+        if (home < 0) byApp = auto;
+        home = from;
+        expect = to;
+        backAt = SystemClock.elapsedRealtime() + prefs.getInt("adSecs", 120) * 1000L;
+        h.removeCallbacks(home_);
+        h.postDelayed(home_, prefs.getInt("adSecs", 120) * 1000L);
+        Log.i(TAG, "Werbepause " + (auto ? "automatisch" : "von Hand") + ": " + stations.get(from).slug + " -> " + stations.get(to).slug);
+        player.seekTo(to, C.TIME_UNSET);
+        play();
+        session.setMediaButtonPreferences(buttons());
+        changed();
+    }
+
+    private final Runnable home_ = this::goHome;
+
+    void goHome() {
+        if (home < 0) return;
+        int to = home;
+        endAway();
+        expect = to;
+        Log.i(TAG, "Werbepause vorbei, zurueck zu " + stations.get(to).slug);
+        player.seekTo(to, C.TIME_UNSET);
+        changed();
+    }
+
+    private void endAway() {
+        home = -1;
+        h.removeCallbacks(home_);
+        session.setMediaButtonPreferences(buttons());
+    }
+
+    void setAdSecs(int s) { prefs.edit().putInt("adSecs", Math.max(15, Math.min(600, s))).apply(); }
+
     // ---------- Bedienung ----------
     void select(int i) {
         if (i < 0 || i >= stations.size()) return;
+        if (home >= 0) endAway(); // selbst gewählt: hier bleiben
         if (i != player.getCurrentMediaItemIndex()) player.seekTo(i, C.TIME_UNSET);
         play();
     }
@@ -257,6 +355,9 @@ public class PlayerService extends MediaSessionService implements Player.Listene
             o.put("song", song);
             o.put("error", error);
             o.put("volume", volume);
+            o.put("home", home);
+            o.put("back", home < 0 ? 0 : Math.max(1, (backAt - SystemClock.elapsedRealtime()) / 1000));
+            o.put("byApp", byApp);
             o.put("sleep", sleepAt == 0 ? 0 : Math.max(1, (sleepAt - SystemClock.elapsedRealtime()) / 1000));
         } catch (JSONException ignored) { }
         return o.toString();
@@ -274,7 +375,10 @@ public class PlayerService extends MediaSessionService implements Player.Listene
         if (reason == Player.MEDIA_ITEM_TRANSITION_REASON_REPEAT) return;
         song = "";
         error = "";
-        prefs.edit().putInt("last", player.getCurrentMediaItemIndex()).apply();
+        int i = player.getCurrentMediaItemIndex();
+        if (i != expect && home >= 0) endAway(); // über Headset oder Benachrichtigung weitergeschaltet
+        expect = -1;
+        prefs.edit().putInt("last", home >= 0 ? home : i).apply();
         h.post(this::decorate);
     }
 

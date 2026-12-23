@@ -25,6 +25,11 @@ public class DspTest {
         Dsp d = new Dsp(); d.start(44100); double[] o = new double[2]; for (int i = 0; i < 44100; i++) { double x = .5 * Math.sin(2 * Math.PI * 1000 * i / 44100); d.frame(x, x, o); } d.written();
         int[] sp = d.spectrum(28, .1); int m = 0; for (int i = 0; i < 28; i++) if (sp[i] > sp[m]) m = i; double fb = 40 * Math.pow(375, m / 28.0); ok("Spektrum zeigt 1 kHz", fb > 650 && fb < 1100, fb + " " + java.util.Arrays.toString(sp));
         s = new Dsp.Settings(); s.on = true; s.level = true; java.util.Arrays.fill(s.gain, 3); s.bass = 4; d = new Dsp(); d.set(s); d.start(44100); long t = System.nanoTime(); for (int i = 0; i < 44100 * 60; i++) d.frame(Math.sin(i * .1) * .5, Math.sin(i * .13) * .5, o); double ms = (System.nanoTime() - t) / 1e6; ok("1 Minute Ton gerechnet", ms < 6000, ms + " ms");
+        // Echte Messwerte: 90 s mit Werbung (anderer Sender), danach 90 s Techno. Nur Pegel, kein Ton.
+        byte[] fx; try { fx = java.nio.file.Files.readAllBytes(java.nio.file.Path.of(System.getProperty("ad", "test/ad-pegel.bin"))); } catch (java.io.IOException e) { throw new RuntimeException(e); }
+        int half = fx.length / 14; for (int part = 0; part < 2; part++) { AdEar ear = new AdEar(); ear.reset(44100); int[] hits = {0}; ear.onAd = () -> hits[0]++;
+            for (int i = part * half; i < (part + 1) * half; i++) { float[] b = new float[7]; for (int k = 0; k < 7; k++) b[k] = fx[i * 7 + k] & 255; ear.bands(b); }
+            ok(part == 0 ? "Werbung wird erkannt" : "Techno ist keine Werbung", part == 0 ? hits[0] > 0 : hits[0] == 0, hits[0]); }
         System.exit(bad);
     }
 }

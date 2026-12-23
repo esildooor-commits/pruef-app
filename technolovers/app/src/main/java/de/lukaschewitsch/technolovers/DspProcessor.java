@@ -8,6 +8,7 @@ import java.nio.ByteBuffer;
 /** Hängt die Klangverarbeitung in den Player ein. */
 final class DspProcessor extends BaseAudioProcessor {
     final Dsp dsp = new Dsp();
+    final AdEar ear = new AdEar();
     private final double[] out = new double[2];
 
     @Override protected AudioProcessor.AudioFormat onConfigure(AudioProcessor.AudioFormat f) throws AudioProcessor.UnhandledAudioFormatException {
@@ -22,6 +23,7 @@ final class DspProcessor extends BaseAudioProcessor {
         boolean stereo = inputAudioFormat.channelCount == 2;
         while (in.hasRemaining()) {
             double l = in.getShort() / 32768.0, r = stereo ? in.getShort() / 32768.0 : l;
+            ear.push(l, r);
             dsp.frame(l, r, out);
             o.putShort(pcm(out[0]));
             if (stereo) o.putShort(pcm(out[1]));
@@ -32,5 +34,9 @@ final class DspProcessor extends BaseAudioProcessor {
 
     private static short pcm(double v) { return (short) Math.max(-32768, Math.min(32767, Math.round(v * 32768))); }
 
-    @Override protected void onFlush() { dsp.start(inputAudioFormat.sampleRate > 0 ? inputAudioFormat.sampleRate : 44100); }
+    @Override protected void onFlush() {
+        int rate = inputAudioFormat.sampleRate > 0 ? inputAudioFormat.sampleRate : 44100;
+        dsp.start(rate);
+        ear.reset(rate);
+    }
 }

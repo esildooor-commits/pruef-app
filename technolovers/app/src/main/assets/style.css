@@ -79,3 +79,5 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:24px;heigh
 #sheet h2{font-size:28px;line-height:1}#sinfo{color:var(--mut);margin:8px 0 16px}
 @media(min-width:700px) and (orientation:landscape){#full{padding:4px 40px 10px}#fname,#fname.long{font-size:56px}#bars{min-height:50px}}
 @media(prefers-reduced-motion:reduce){.sw i,.sw i:after{transition:none}}
+#away{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:12px;padding:4px 4px 4px 14px;border:2px solid var(--k);border-radius:12px;font-size:16px;line-height:1.25;font-variant-numeric:tabular-nums}
+#away.hide{display:none}.note{color:var(--mut);font-size:15px;margin:2px 0 12px}.pad h2{font-size:26px;line-height:1;margin:34px 0 8px}

@@ -6,7 +6,7 @@ const FQ=['31','62','125','250','500','1k','2k','4k','8k','16k'];
 const PRE={Neutral:[0,0,0,0,0,0,0,0,0,0],Club:[4,5,4,1,0,-1,0,2,3,3],Bassdruck:[7,7,5,2,0,0,0,0,1,1],Kristall:[0,0,-1,-1,0,1,3,5,6,6],Gesang:[-3,-2,-1,1,3,4,4,3,1,0],Weich:[2,2,1,0,0,-1,-2,-3,-4,-5],Kopfhörer:[3,3,2,0,-1,0,1,2,4,3],Handylautsprecher:[-8,-6,2,4,3,1,1,2,2,0]};
 const $=s=>document.querySelector(s);
 const load=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}},save=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}};
-let st={idx:load('idx',16),want:false,playing:false,song:'',error:'',volume:1,sleep:0,held:false},favs=load('favs',[]),filter='all',q='',view='sender',full=false,waitSince=0,sleepGot=0;
+let st={idx:load('idx',16),want:false,playing:false,song:'',error:'',volume:1,sleep:0,held:false,home:-1,back:0},favs=load('favs',[]),filter='all',q='',view='sender',full=false,waitSince=0,sleepGot=0;
 let snd=Object.assign({on:true,gain:[...PRE.Neutral],bass:0,width:1,balance:0,level:false},load('sound',{}));
 function el(t,c,x){const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e}
 function svg(d,c){const N='http://www.w3.org/2000/svg',s=document.createElementNS(N,'svg'),p=document.createElementNS(N,'path');s.setAttribute('viewBox','0 0 24 24');p.setAttribute('d',d);if(c)p.setAttribute('class',c);s.append(p);return s}
@@ -14,6 +14,8 @@ const HEART='M12 20s-7.500-4.600-8.800-9.400C2.300 7.200 4.300 5 6.900 5 8.900 5
 const PLAY='M7 4.500v15l12-7.500z',PAUSE='M8 5v14M16 5v14',WAIT='M12 4a8 8 0 1 0 8 8';
 const LOGO='M2.840 6.920V14.360M6.560 3.200V18.080M10.280 3.200V21.180M14 6.920V24.280M17.720 3.200V21.180M21.440 3.200V18.080M25.160 6.920V14.360';
 const cur=()=>S[st.idx]||S[0];
+const back=()=>Math.max(0,Math.round(st.back-(Date.now()-sleepGot)/1000));
+const awayText=()=>(st.byApp?'Werbung erkannt':'Werbepause')+'. Zurück zu '+S[st.home].name+' in '+clock(back());
 const status=()=>st.error?st.error+'. Tippe auf Abspielen.':!st.want?'Pausiert':st.held?'Unterbrochen, geht gleich weiter':st.playing?(st.song||'Läuft live'):waitSince&&Date.now()-waitSince>9000?'Kein Empfang. Ich verbinde weiter …':'Verbinde …';
 const clock=s=>{const m=Math.floor(s/60);return m>=60?Math.floor(m/60)+':'+String(m%60).padStart(2,'0')+' h':m+':'+String(Math.floor(s%60)).padStart(2,'0')};
 const left=()=>st.sleep?Math.max(0,Math.round(st.sleep-(Date.now()-sleepGot)/1000)):0;
@@ -28,7 +30,8 @@ let lastIcon='';
 function paint(){
  const c=cur(),t=status(),k=[st.want,st.playing,st.held].join();
  for(const n of['mini','miniPlay','full'])for(const g in G)$('#'+n).classList.toggle(g,g===c.g);
- $('#miniName').textContent=c.name;$('#miniSong').textContent=t;
+ const aw=st.home>=0&&!!S[st.home];$('#away').classList.toggle('hide',!aw);if(aw)$('#awayT').textContent=awayText();$('#fad').textContent=aw?'Anderer Sender':'Werbung';$('#fad').setAttribute('aria-label',aw?'Nächster Ersatzsender':'Werbung überspringen');
+ $('#miniName').textContent=c.name;$('#miniSong').textContent=aw&&st.playing?awayText():t;
  if(k!==lastIcon){lastIcon=k;icon($('#miniPlay'));icon($('#play'))}
  $('#fname').textContent=c.name;$('#fname').classList.toggle('long',c.name.length>16);$('#fdesc').textContent=c.desc;fit();
  const F=$('#fsong'),m=st.playing&&st.song?st.song.split(' - '):null;
@@ -41,7 +44,7 @@ function paint(){
 }
 function heart(b,s){const f=favs.includes(s.slug);if(!b.firstChild)b.append(svg(HEART,'hf'));b.setAttribute('aria-pressed',f);b.setAttribute('aria-label',f?s.name+' aus Favoriten entfernen':s.name+' als Favorit merken')}
 function fav(s){favs=favs.includes(s.slug)?favs.filter(x=>x!==s.slug):[...favs,s.slug];save('favs',favs)}
-function choose(i){if(i===st.idx&&st.want)return open(true);waitSince=Date.now();Native.select(i);st={...st,idx:i,want:true,playing:false,song:'',error:''};paint();mark()}
+function choose(i){if(i===st.idx&&st.want)return open(true);waitSince=Date.now();Native.select(i);st={...st,idx:i,want:true,playing:false,song:'',error:'',home:-1};paint();mark()}
 const mark=()=>document.querySelectorAll('.row').forEach(r=>{const a=+r.dataset.i===st.idx;r.classList.toggle('act',a);a?r.setAttribute('aria-current','true'):r.removeAttribute('aria-current')});
 // Vor/Zurück: durch die Favoriten, wenn ein Favorit läuft und es mehrere gibt, sonst durch alle
 function step(d){const L=favs.length>1&&favs.includes(cur().slug)?S.filter(s=>favs.includes(s.slug)):S,p=L.indexOf(cur());const n=L[(p+d+L.length)%L.length];if(n.i!==st.idx)choose(n.i)}
@@ -65,8 +68,9 @@ function sender(V){
 }
 
 const db=v=>(v>0?'+':v<0?'−':'')+Math.abs(v).toFixed(Number.isInteger(v)?0:1).replace('.',',');
+let ad=Object.assign({secs:120,auto:false},load('ad',{}));function setAd(){save('ad',ad);Native.adSecs(ad.secs);Native.adAuto(!!ad.auto)}
 let sndT=0;function setSnd(){save('sound',snd);clearTimeout(sndT);sndT=setTimeout(()=>Native.sound(JSON.stringify(snd)),40)}
-function sw(t,sub,get,set){const b=el('button','sw'),s=el('span','',t);b.setAttribute('role','switch');if(sub)s.append(el('small','',sub));b.append(s,el('i'));const p=()=>b.setAttribute('aria-checked',get());b.onclick=()=>{set(!get());p();setSnd()};p();return b}
+function sw(t,sub,get,set){const b=el('button','sw'),s=el('span','',t);b.setAttribute('role','switch');if(sub)s.append(el('small','',sub));b.append(s,el('i'));const p=()=>b.setAttribute('aria-checked',!!get());b.onclick=()=>{set(!get());p();setSnd()};p();return b}
 function klang(V){
  const P=el('div','pad '+cur().g);P.append(el('h1','','Klang'));const off=()=>P.classList.toggle('off',!snd.on);
  P.append(sw('Klangregelung',null,()=>snd.on,v=>{snd.on=v;off()}));
@@ -87,7 +91,13 @@ function klang(V){
  rg('Balance',-1,1,.1,'balance',v=>Math.abs(v)<.05?'Mitte':(v<0?'Links ':'Rechts ')+Math.round(Math.abs(v)*100)+' %');
  X.append(sw('Lautstärke angleichen','Leise Stellen lauter, laute leiser. Gut abends und im Auto.',()=>snd.level,v=>snd.level=v),sw('Balken im Player','Bewegen sich zur Musik.',()=>viz,v=>{viz=v;save('viz',v)}));
  const R=el('button','line','Alles zurücksetzen');R.onclick=()=>{snd={on:true,gain:[...PRE.Neutral],bass:0,width:1,balance:0,level:false};setSnd();const y=V.scrollTop;render();V.scrollTop=y};
- P.append(C,E,X,R);off();chips();V.append(P);
+
+ const A=el('div'),D=el('div','chips'),dur=()=>[...D.children].forEach(b=>b.setAttribute('aria-pressed',+b.dataset.s===ad.secs));
+ A.append(el('h2','','Werbepause'),el('p','note','Tippe im Player auf „Werbung“. Die App wechselt zu einem ähnlichen Sender und kommt von selbst zurück nach:'));
+ for(const[s,n]of[[60,'1 Min.'],[120,'2 Min.'],[180,'3 Min.'],[300,'5 Min.']]){const b=el('button','',n);b.dataset.s=s;b.onclick=()=>{ad.secs=s;setAd();dur()};D.append(b)}
+ A.append(D);dur();
+ A.append(sw('Automatisch umschalten','Test: Die App achtet auf viel Sprache ohne Beat. Sie braucht dafür etwa 20 Sekunden und kann sich irren.',()=>ad.auto,v=>{ad.auto=v;setAd()}));
+ P.append(C,E,X,R,A);off();chips();V.append(P);
 }
 
 function titel(V){
@@ -116,11 +126,12 @@ let dragVol=false;const V=$('#vol');V.onpointerdown=()=>dragVol=true;V.onpointer
 $('#mini').onclick=()=>open(true);$('#fclose').onclick=()=>open(false);$('#miniPlay').onclick=$('#play').onclick=()=>Native.toggle();
 $('#prev').onclick=()=>step(-1);$('#next').onclick=()=>step(1);
 $('#ffav').onclick=()=>{fav(cur());heart($('#ffav'),cur());if(view==='sender'){const y=$('#view').scrollTop;render();$('#view').scrollTop=y}};
+$('#fad').onclick=()=>Native.skipAd();$('#awayB').onclick=()=>Native.goHome();
 $('#fklang').onclick=()=>{open(false);go('klang')};$('#ffind').onclick=()=>Native.search(st.song);$('#fshare').onclick=()=>Native.share(st.song+' (gehört auf Technolovers '+cur().name+')');
 function sheet(o){$('#sheet').classList.toggle('hide',!o);$('#shade').classList.toggle('hide',!o);if(o)info()}
 function info(){$('#sinfo').textContent=st.sleep?'Musik stoppt in '+clock(left())+'. Am Ende wird sie langsam leiser.':'Die Musik wird am Ende langsam leiser und stoppt dann.';$('#soff').classList.toggle('hide',!st.sleep)}
 for(const m of[10,15,20,30,45,60,90,120]){const b=el('button','',m+' Min.');b.onclick=()=>{Native.sleep(m);sheet(false)};$('#stimes').append(b)}
 $('#soff').onclick=()=>{Native.sleep(0);sheet(false)};$('#shade').onclick=()=>sheet(false);$('#ftimer').onclick=()=>sheet(true);
 document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>go(b.dataset.v));
-setInterval(()=>{if(document.hidden)return;if(st.sleep){$('#fleft').textContent=clock(left());if(!$('#sheet').classList.contains('hide'))info()}if(waitSince&&Date.now()-waitSince>9000)paint()},1000);
-Native.sound(JSON.stringify(snd));render();paint();
+setInterval(()=>{if(document.hidden)return;if(st.home>=0&&S[st.home]){$('#awayT').textContent=awayText();if(st.playing)$('#miniSong').textContent=awayText()}if(st.sleep){$('#fleft').textContent=clock(left());if(!$('#sheet').classList.contains('hide'))info()}if(waitSince&&Date.now()-waitSince>9000)paint()},1000);
+Native.sound(JSON.stringify(snd));setAd();render();paint();
